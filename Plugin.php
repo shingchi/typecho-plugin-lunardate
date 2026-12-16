@@ -53,15 +53,16 @@ class Plugin implements PluginInterface
      */
     public static function config(Form $form)
     {
-        $showYear = new Radio(
-            'showYear',
+        $yearFormat = new Radio(
+            'yearFormat',
             [
-                1  => '开启',
-                0 => '关闭',
+                'ganzhi' => '天干地支年',
+                'chinese' => '汉字数字年',
+                'none' => '不显示年份',
             ],
-            1,
-            '显示干支年',
-            '是否在农历日期前显示干支年份，例如：丙午年。'
+            'ganzhi',
+            '年份格式',
+            '选择农历日期中年份的显示方式。'
         );
 
         $showWeekday = new Radio(
@@ -75,7 +76,7 @@ class Plugin implements PluginInterface
             '是否在农历日期前显示公历星期，例如：星期三。'
         );
 
-        $form->addInput($showYear);
+        $form->addInput($yearFormat);
         $form->addInput($showWeekday);
     }
 

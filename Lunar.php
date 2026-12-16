@@ -35,13 +35,9 @@ class Lunar
      */
     public function format(): string
     {
-        $config = \Widget\Options::alloc()->plugin('LunarDate');
+        $config = Options::alloc()->plugin('LunarDate');
 
-        return DateFormatter::format(
-            $this->data,
-            (bool) ($config['showYear'] ?? true),
-            (bool) ($config['showWeekday'] ?? false)
-        );
+        return DateFormatter::format($this->data, $config);
     }
 
     /**

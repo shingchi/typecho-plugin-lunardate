@@ -21,6 +21,14 @@ class DateFormatter
     ];
 
     /**
+     * 汉字数字
+     */
+    private const CHINESE_DIGITS = [
+        '〇', '一', '二', '三', '四',
+        '五', '六', '七', '八', '九',
+    ];
+
+    /**
      * 农历月份
      */
     private const MONTHS = [
@@ -41,34 +49,64 @@ class DateFormatter
     /**
      * 农历日期数字
      */
-    private const NUMBERS = [
+    private const DAY_NUMBERS = [
         '',
         '一', '二', '三', '四', '五',
         '六', '七', '八', '九', '十',
     ];
 
     /**
+     * 星期
+     */
+    private const WEEKDAYS = [
+        '星期日',
+        '星期一',
+        '星期二',
+        '星期三',
+        '星期四',
+        '星期五',
+        '星期六',
+    ];
+
+    /**
      * 格式化完整农历日期
+     *
+     * yearFormat:
+     * ganzhi  天干地支年
+     * chinese 汉字数字年
+     * none    不显示年份
+     *
+     * showWeekday:
+     * true    显示星期
+     * false   不显示星期
+     *
+     * @param array $lunar 农历数据
+     * @param array|\ArrayAccess $config 插件配置
+     * @return string
      */
     public static function format(
         array $lunar,
-        bool $showYear = true,
-        bool $showWeekday = false
+        array|\ArrayAccess $config = []
     ): string {
+        $yearFormat = $config['yearFormat'] ?? 'ganzhi';
+        $showWeekday = (bool) ($config['showWeekday'] ?? false);
+
         $result = '';
 
         if ($showWeekday) {
             $result .= self::weekday($lunar) . ' ';
         }
 
-        if ($showYear) {
-            $result .= self::year($lunar);
-        }
+        $year = match ($yearFormat) {
+            'chinese' => self::chineseYear((int) $lunar['year']),
+            'none' => '',
+            default => self::year($lunar),
+        };
 
-        $result .= self::month($lunar);
-        $result .= self::day($lunar);
-
-        return $result;
+        return $result
+            . $year
+            . self::month($lunar)
+            . self::day($lunar);
     }
 
     /**
@@ -124,6 +162,23 @@ class DateFormatter
     }
 
     /**
+     * 汉字数字年份
+     */
+    private static function chineseYear(int $year): string
+    {
+        if ($year < 1 || $year > 9999) {
+            throw new \InvalidArgumentException('无效的农历年份');
+        }
+
+        $digits = str_split((string) $year);
+
+        return implode('', array_map(
+            fn ($digit) => self::CHINESE_DIGITS[(int) $digit],
+            $digits
+        )) . '年';
+    }
+
+    /**
      * 农历月份名称
      */
     private static function monthFromLunar(array $lunar): string
@@ -147,11 +202,11 @@ class DateFormatter
         }
 
         if ($day <= 10) {
-            return '初' . self::NUMBERS[$day];
+            return '初' . self::DAY_NUMBERS[$day];
         }
 
         if ($day < 20) {
-            return '十' . self::NUMBERS[$day - 10];
+            return '十' . self::DAY_NUMBERS[$day - 10];
         }
 
         if ($day === 20) {
@@ -159,7 +214,7 @@ class DateFormatter
         }
 
         if ($day < 30) {
-            return '廿' . self::NUMBERS[$day - 20];
+            return '廿' . self::DAY_NUMBERS[$day - 20];
         }
 
         return '三十';
@@ -182,16 +237,6 @@ class DateFormatter
             $utc
         );
 
-        $weekdays = [
-            '星期日',
-            '星期一',
-            '星期二',
-            '星期三',
-            '星期四',
-            '星期五',
-            '星期六',
-        ];
-
-        return $weekdays[(int) $solarDate->format('w')];
+        return self::WEEKDAYS[(int) $solarDate->format('w')];
     }
 }
