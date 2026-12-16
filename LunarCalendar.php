@@ -416,15 +416,19 @@ DATA;
     /**
      * 公历转农历
      *
-     * @param mixed $date 时间戳、日期字符串或 DateTimeInterface
+     * @param int $timestamp Unix 时间戳
      */
-    public static function convert($date): array
+    public static function convert(int $timestamp): array
     {
-        $solar = Timezone::toDateParts($date);
+        $solar = Timezone::toDateParts($timestamp);
 
         $year = $solar['year'];
         $month = $solar['month'];
         $day = $solar['day'];
+
+        if (!checkdate($month, $day, $year)) {
+            throw new \InvalidArgumentException('无效的公历日期');
+        }
 
         if ($year < self::MIN_YEAR || $year > self::MAX_YEAR) {
             throw new \OutOfRangeException(

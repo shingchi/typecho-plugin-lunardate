@@ -2,45 +2,40 @@
 
 **Typecho 农历日期插件**
 
-LunarDate 是一款适用于 Typecho 的农历日期插件，使用 PHP 实现公历与农历日期转换，无需联网请求、无需 Composer，也不依赖 PHP Intl 扩展。
+LunarDate 是一个适用于 Typecho 1.3.0 的农历日期插件，可以将文章发布时间转换为中国农历日期，并支持干支年、闰月、农历月份、农历日期和星期显示。
 
-插件支持农历年月日、干支年、闰月识别和星期显示，并使用 Typecho 自身的时间处理机制获取网站时区下的公历日期。
+插件采用内置农历历表，无需联网请求外部 API。
 
 ## 功能特性
 
 - 公历日期转换为农历日期。
-- 支持农历年份、月份和日期独立输出。
 - 支持干支年份，例如：丙午年。
-- 自动识别闰月，并在月份前添加「闰」字，例如：闰六月。
-- 支持显示公历星期。
-- 遵循 Typecho 网站时区。
-- 离线运行，无需调用第三方 API。
-- 无需安装额外 PHP 扩展。
+- 支持农历月份，例如：正月、冬月、腊月。
+- 自动识别闰月，例如：闰五月。
+- 支持农历日期，例如：初一、十五、廿三。
+- 支持公历星期显示。
+- 使用 Typecho 网站时区处理文章发布时间。
+- 内置农历历表，不依赖第三方在线接口。
 
 ## 目录结构
 
 ```text
 LunarDate/
-├── Plugin.php          # 插件入口、配置及对外 API
+├── Plugin.php          # 插件入口、配置
+├── Lunar.php           # 农历对外 API
 ├── LunarCalendar.php   # 农历日期转换核心
 ├── DateFormatter.php   # 农历日期格式化
 ├── Timezone.php        # Typecho 网站时区处理
 └── README.md           # 插件说明
 ```
 
-## 安装方法
+## 安装
 
-1. 将 `LunarDate` 文件夹上传至 Typecho 的插件目录：
-
-   ```text
-   /usr/plugins/LunarDate/
-   ```
-
-2. 登录 Typecho 后台，进入「控制台 → 插件」。
-
-3. 找到 LunarDate，点击启用。
-
-4. 根据需要配置农历日期显示选项。
+1. 将 `LunarDate` 文件夹上传到 Typecho 的 `usr/plugins/` 目录。
+2. 登录 Typecho 后台。
+3. 进入「控制台 → 插件」。
+4. 找到 LunarDate 并启用。
+5. 根据需要调整插件配置。
 
 ## 配置选项
 
@@ -64,107 +59,100 @@ LunarDate/
 
 ## 主题调用
 
-插件提供静态 API，主题可以根据需要调用不同的方法。
+插件提供两种主题调用方式。
 
-所有方法均接收 Unix 时间戳，通常直接传入 Typecho 文章的 `$this->created`。
+### 1. 快捷输出
 
-### 1. 输出完整农历日期
-
-```php
-<?php echo \TypechoPlugin\LunarDate\Plugin::format($this->created); ?>
-```
-
-输出内容根据后台配置决定。
-
-### 2. 输出农历年份
+直接在文章模板中调用：
 
 ```php
-<?php echo \TypechoPlugin\LunarDate\Plugin::year($this->created); ?>
+<?php $this->lunarDate(); ?>
 ```
 
-输出示例：
+默认输出完整农历日期。
 
-```text
-丙午年
-```
-
-返回完整干支年份，不受后台显示干支年选项影响。
-
-### 3. 输出农历月份
+也可以指定输出类型：
 
 ```php
-<?php echo \TypechoPlugin\LunarDate\Plugin::month($this->created); ?>
+<?php $this->lunarDate('year'); ?>
+<?php $this->lunarDate('month'); ?>
+<?php $this->lunarDate('day'); ?>
+<?php $this->lunarDate('weekday'); ?>
 ```
 
-输出示例：
+| 调用方式 | 输出示例 |
+|---|---|
+| `$this->lunarDate()` | 丙午年正月初一 |
+| `$this->lunarDate('year')` | 丙午年 |
+| `$this->lunarDate('month')` | 正月 |
+| `$this->lunarDate('day')` | 初一 |
+| `$this->lunarDate('weekday')` | 星期三 |
 
-```text
-冬月
-```
+完整日期是否显示干支年和星期，受插件设置控制。
 
-闰月会自动添加「闰」字，例如：
+快捷输出方法会直接输出内容，无需使用 `echo`。
 
-```text
-闰六月
-```
+### 2. Lunar 对象
 
-### 4. 输出农历日期
+如果需要更灵活地控制日期显示，可以使用 `$this->lunar` 对象。
 
 ```php
-<?php echo \TypechoPlugin\LunarDate\Plugin::day($this->created); ?>
+<?php echo $this->lunar->format(); ?>
+<?php echo $this->lunar->year(); ?>
+<?php echo $this->lunar->month(); ?>
+<?php echo $this->lunar->day(); ?>
+<?php echo $this->lunar->weekday(); ?>
 ```
 
-输出示例：
+| 方法 | 返回内容 |
+|---|---|
+| `format()` | 完整农历日期，遵循插件显示设置 |
+| `year()` | 干支年份 |
+| `month()` | 农历月份，自动包含闰月标识 |
+| `day()` | 农历日期 |
+| `weekday()` | 公历星期 |
+| `isLeapMonth()` | 判断是否为闰月，返回布尔值 |
 
-```text
-初八
-```
-
-### 5. 判断是否为闰月
+#### 判断闰月
 
 ```php
-<?php if (\TypechoPlugin\LunarDate\Plugin::isLeapMonth($this->created)): ?>
-    闰月
+<?php if ($this->lunar->isLeapMonth()): ?>
+    <span>闰月</span>
 <?php endif; ?>
 ```
 
-返回布尔值：
+`month()` 已经自动包含闰字，例如 `闰五月`，通常不需要额外判断。
 
-- `true`：当前日期属于闰月。
-- `false`：当前日期不属于闰月。
+### 3. 自定义组合
 
-### 6. 输出公历星期
+可以组合对象方法，自行控制显示内容：
 
 ```php
-<?php echo \TypechoPlugin\LunarDate\Plugin::weekday($this->created); ?>
+<div class="lunar-date">
+    <span><?php echo $this->lunar->year(); ?></span>
+    <span><?php echo $this->lunar->month(); ?></span>
+    <span><?php echo $this->lunar->day(); ?></span>
+    <span><?php echo $this->lunar->weekday(); ?></span>
+</div>
 ```
 
-输出示例：
+如果不需要干支年：
 
-```text
-星期三
+```php
+<div class="lunar-date">
+    <?php echo $this->lunar->month(); ?>
+    <?php echo $this->lunar->day(); ?>
+</div>
 ```
-
-此方法始终返回公历星期，不受后台显示星期选项影响。
-
-## 农历数据范围
-
-插件内置农历历表，支持公历年份：
-
-```text
-1891—2100 年
-```
-
-由于历表从 1891 年开始，1891 年农历新年之前的日期属于 1890 农历年，而历表不包含 1890 年，因此这部分日期无法转换。
-
-超出支持范围的日期会抛出相应异常，不会静默返回错误的农历日期。
 
 ## 注意事项
 
-- 传入的日期参数应为有效的正整数 Unix 时间戳。
-- 不需要手动设置服务器时区。
-- 不需要联网即可完成日期转换。
-- `format()` 会读取插件后台配置，其他独立 API 不受显示配置影响。
+1. 插件调用针对文章归档对象，建议在文章、归档等具有 `created` 属性的模板环境中使用。
+2. `$this->lunarDate()` 是输出型方法，不需要 `echo`。
+3. `$this->lunar` 是农历对象，调用其方法时需要使用 `echo` 输出。
+4. `month()` 会自动输出闰月名称，不需要另外拼接「闰」字。
+5. `isLeapMonth()` 仅用于判断闰月，返回 `true` 或 `false`。
+6. 插件不负责输出时分秒，时间显示由主题自行处理。
 
 ## 许可证
 

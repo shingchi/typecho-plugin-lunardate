@@ -5,7 +5,7 @@ namespace TypechoPlugin\LunarDate;
 use Typecho\Plugin\PluginInterface;
 use Typecho\Widget\Helper\Form;
 use Typecho\Widget\Helper\Form\Element\Radio;
-use Widget\Options;
+use Widget\Archive;
 
 if (!defined('__TYPECHO_ROOT_DIR__')) {
     exit;
@@ -26,6 +26,19 @@ class Plugin implements PluginInterface
      */
     public static function activate()
     {
+        $archive = Archive::pluginHandle();
+
+        // 注册 $this->lunar 属性
+        $archive->___lunar = [
+            __CLASS__,
+            'getLunar'
+        ];
+
+        // 注册 $this->lunarDate() 方法
+        $archive->callLunarDate = [
+            __CLASS__,
+            'lunarDate'
+        ];
     }
 
     /**
@@ -74,66 +87,38 @@ class Plugin implements PluginInterface
     }
 
     /**
-     * 输出完整农历日期
+     * 获取当前文章的农历对象
      *
-     * @param mixed $date Unix 时间戳、日期字符串或 DateTimeInterface
+     * @param Archive $archive
+     * @return Lunar
      */
-    public static function format($date): string
+    public static function getLunar($archive): Lunar
     {
-        $config = Options::alloc()->plugin('LunarDate');
-
-        return DateFormatter::format(
-            $date,
-            (bool) $config['showYear'],
-            (bool) $config['showWeekday']
-        );
+        return new Lunar((int) $archive->created);
     }
 
     /**
-     * 获取干支年
+     * 快捷输出农历日期
      *
-     * 示例：丙午年
-     */
-    public static function year($date): string
-    {
-        return DateFormatter::year($date);
-    }
-
-    /**
-     * 获取农历月份
+     * 可用类型：
+     * format、year、month、day、weekday
      *
-     * 示例：冬月、闰六月
+     * @param Archive $archive
+     * @param array $args
      */
-    public static function month($date): string
+    public static function lunarDate($archive, array $args = []): void
     {
-        return DateFormatter::month($date);
-    }
+        $lunar = $archive->lunar;
+        $type = $args[0] ?? 'format';
 
-    /**
-     * 获取农历日期
-     *
-     * 示例：初八、十五
-     */
-    public static function day($date): string
-    {
-        return DateFormatter::day($date);
-    }
+        $result = match ($type) {
+            'year' => $lunar->year(),
+            'month' => $lunar->month(),
+            'day' => $lunar->day(),
+            'weekday' => $lunar->weekday(),
+            default => $lunar->format(),
+        };
 
-    /**
-     * 判断是否为闰月
-     */
-    public static function isLeapMonth($date): bool
-    {
-        return DateFormatter::isLeapMonth($date);
-    }
-
-    /**
-     * 获取星期
-     *
-     * 示例：星期三
-     */
-    public static function weekday($date): string
-    {
-        return DateFormatter::weekday($date);
+        echo $result;
     }
 }

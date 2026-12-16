@@ -51,24 +51,22 @@ class DateFormatter
      * 格式化完整农历日期
      */
     public static function format(
-        $date,
+        array $lunar,
         bool $showYear = true,
         bool $showWeekday = false
     ): string {
-        $lunar = LunarCalendar::convert($date);
-
         $result = '';
 
         if ($showWeekday) {
-            $result .= self::weekdayFromSolarDate($date) . ' ';
+            $result .= self::weekday($lunar) . ' ';
         }
 
         if ($showYear) {
-            $result .= self::ganzhiYear($lunar['year']) . '年';
+            $result .= self::year($lunar);
         }
 
-        $result .= self::monthFromLunar($lunar);
-        $result .= self::dayFromLunar($lunar['day']);
+        $result .= self::month($lunar);
+        $result .= self::day($lunar);
 
         return $result;
     }
@@ -76,49 +74,41 @@ class DateFormatter
     /**
      * 获取干支年
      */
-    public static function year($date): string
+    public static function year(array $lunar): string
     {
-        $lunar = LunarCalendar::convert($date);
-
-        return self::ganzhiYear($lunar['year']) . '年';
+        return self::ganzhiYear((int) $lunar['year']) . '年';
     }
 
     /**
      * 获取月份
      */
-    public static function month($date): string
+    public static function month(array $lunar): string
     {
-        $lunar = LunarCalendar::convert($date);
-
         return self::monthFromLunar($lunar);
     }
 
     /**
      * 获取日期
      */
-    public static function day($date): string
+    public static function day(array $lunar): string
     {
-        $lunar = LunarCalendar::convert($date);
-
-        return self::dayFromLunar($lunar['day']);
-    }
-
-    /**
-     * 判断闰月
-     */
-    public static function isLeapMonth($date): bool
-    {
-        $lunar = LunarCalendar::convert($date);
-
-        return $lunar['isLeapMonth'];
+        return self::dayFromLunar((int) $lunar['day']);
     }
 
     /**
      * 获取星期
      */
-    public static function weekday($date): string
+    public static function weekday(array $lunar): string
     {
-        return self::weekdayFromSolarDate($date);
+        return self::weekdayFromSolarDate($lunar);
+    }
+
+    /**
+     * 判断闰月
+     */
+    public static function isLeapMonth(array $lunar): bool
+    {
+        return (bool) $lunar['isLeapMonth'];
     }
 
     /**
@@ -140,7 +130,7 @@ class DateFormatter
     {
         $month = self::MONTHS[$lunar['month']] ?? '';
 
-        if ($lunar['isLeapMonth']) {
+        if (!empty($lunar['isLeapMonth'])) {
             $month = '闰' . $month;
         }
 
@@ -178,18 +168,16 @@ class DateFormatter
     /**
      * 获取公历星期
      */
-    private static function weekdayFromSolarDate($date): string
+    private static function weekdayFromSolarDate(array $lunar): string
     {
-        $parts = Timezone::toDateParts($date);
-
         $utc = new \DateTimeZone('UTC');
 
         $solarDate = new \DateTimeImmutable(
             sprintf(
                 '%04d-%02d-%02d',
-                $parts['year'],
-                $parts['month'],
-                $parts['day']
+                $lunar['solarYear'],
+                $lunar['solarMonth'],
+                $lunar['solarDay']
             ),
             $utc
         );
